@@ -1,0 +1,19 @@
+# Measurement data and generated workbooks
+*.xlsx
+*.csv
+mac/daten/
+mac/testdaten/
+*.log
+
+# Real configuration / secrets (use the *.example files as templates)
+.env
+pi/geraete.json
+pi/einzeiler.txt
+
+# Python / OS
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
+*.bak-*

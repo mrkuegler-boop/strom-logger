@@ -1,0 +1,13 @@
+[Unit]
+Description=Strom-Logger (Home Assistant -> CSV)
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 %h/stromlog/stromlog.py
+WorkingDirectory=%h/stromlog
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

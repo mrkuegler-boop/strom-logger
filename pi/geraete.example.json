@@ -1,0 +1,31 @@
+{
+  "geraete": [
+    {
+      "name": "3D Drucker",
+      "watt": "sensor.REPLACE_ME_3d_drucker_leistung",
+      "volt": "sensor.REPLACE_ME_3d_drucker_spannung",
+      "strom_ma": "sensor.REPLACE_ME_3d_drucker_stromstaerke",
+      "kwh": "sensor.REPLACE_ME_3d_drucker_energie"
+    },
+    {
+      "name": "Kühlschrank",
+      "watt": "sensor.REPLACE_ME_kuehlschrank_leistung",
+      "volt": "sensor.REPLACE_ME_kuehlschrank_spannung",
+      "strom_ma": "sensor.REPLACE_ME_kuehlschrank_stromstaerke",
+      "kwh": "sensor.REPLACE_ME_kuehlschrank_energie"
+    },
+    {
+      "name": "Kaffeemaschine",
+      "watt": "sensor.REPLACE_ME_kaffeemaschine_leistung",
+      "volt": "sensor.REPLACE_ME_kaffeemaschine_spannung",
+      "strom_ma": "sensor.REPLACE_ME_kaffeemaschine_stromstaerke",
+      "kwh": "sensor.REPLACE_ME_kaffeemaschine_energie"
+    }
+  ],
+  "balkon": {
+    "temp": "sensor.REPLACE_ME_balkon_temperatur",
+    "feuchte": "sensor.REPLACE_ME_balkon_luftfeuchtigkeit",
+    "batterie": "sensor.REPLACE_ME_balkon_batterie",
+    "ab": "2026-01-01T00:00:00+01:00"
+  }
+}

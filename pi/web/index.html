@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Zuhause">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0f1115">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Zuhause</title>
+<style>
+:root{
+  --bg:#0f1115; --karte:#181b22; --karte2:#1f232c; --linie:#2a2f3a;
+  --text:#eef1f6; --leise:#8b93a3; --gruen:#4ade80; --gelb:#fbbf24; --rot:#f87171;
+  --r:18px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased}
+body{padding:0}
+.seite{display:none}
+.seite.aktiv{display:block}
+#seiteStrom{padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 96px)}
+#seiteMedien{position:fixed;inset:0 0 calc(env(safe-area-inset-bottom) + 64px) 0;padding-top:env(safe-area-inset-top);background:#0e1013}
+#seiteMedien iframe{width:100%;height:100%;border:0;display:block;background:#0e1013}
+.medienFehler{position:absolute;inset:0;display:none;place-items:center;text-align:center;color:var(--leise);padding:24px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;gap:8px;padding:8px 12px calc(env(safe-area-inset-bottom) + 8px);background:rgba(15,17,21,.86);backdrop-filter:saturate(1.6) blur(18px);-webkit-backdrop-filter:saturate(1.6) blur(18px);border-top:1px solid #23272f}
+.tabs button{flex:1;max-width:220px;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:var(--leise);font:600 11px/1 inherit;padding:6px 0;border-radius:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tabs button svg{width:26px;height:26px}
+.tabs button.an{color:var(--text)}
+.tabs button.an[data-tab=strom]{color:var(--gelb)}
+.tabs button.an[data-tab=medien]{color:#5b9dff}
+.wrap{max-width:1180px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;margin:0 2px 14px}
+h1{font-size:26px;margin:0;letter-spacing:-.4px}
+h1 span{color:var(--gelb)}
+.punkt{display:inline-flex;align-items:center;gap:6px;color:var(--leise);font-size:13px}
+.punkt i{width:8px;height:8px;border-radius:50%;background:var(--gruen);box-shadow:0 0 0 0 var(--gruen);animation:puls 2s infinite}
+.punkt.alt i{background:var(--gelb);animation:none}
+.punkt{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.info{display:none;background:#2a2410;border:1px solid #5c4a12;color:#f3e3b3;border-radius:14px;padding:12px 14px;font-size:13px;margin:-4px 0 14px}
+.info.offen{display:block}
+.info b{color:#fff}
+@keyframes puls{0%{box-shadow:0 0 0 0 rgba(74,222,128,.6)}70%{box-shadow:0 0 0 8px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+.grid{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.breit{grid-column:1/-1}}
+@media(min-width:1100px){.grid{grid-template-columns:repeat(3,1fr)}.zwei{grid-column:span 2}}
+.karte{background:var(--karte);border-radius:var(--r);padding:16px;border:1px solid #1c2029}
+.karte h2{font-size:13px;font-weight:600;color:var(--leise);text-transform:uppercase;letter-spacing:.6px;margin:0 0 12px}
+.gross{font-size:52px;font-weight:700;letter-spacing:-1.5px;line-height:1}
+.gross small{font-size:22px;color:var(--leise);font-weight:600;margin-left:4px}
+.unter{color:var(--leise);font-size:13px;margin-top:6px}
+.geraete{display:grid;gap:10px;margin-top:16px}
+.geraet{background:var(--karte2);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center}
+.geraet .icon{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;grid-row:span 2}
+.geraet .icon svg{width:20px;height:20px}
+.geraet .name{font-weight:600}
+.geraet .watt{font-weight:700;font-size:20px;text-align:right;grid-row:span 2}
+.geraet .watt small{font-size:13px;color:var(--leise);font-weight:600}
+.bar{height:5px;background:var(--linie);border-radius:3px;overflow:hidden}
+.bar b{display:block;height:100%;border-radius:3px;transition:width .6s}
+.aus{opacity:.55}
+.kacheln{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.kachel{background:var(--karte2);border-radius:14px;padding:12px}
+.kachel .t{font-size:12px;color:var(--leise)}
+.kachel .w{font-size:22px;font-weight:700;margin-top:4px;letter-spacing:-.4px;white-space:nowrap}
+.kachel .w small{font-size:12px;color:var(--leise);font-weight:600}
+td{white-space:nowrap}td:first-child{white-space:normal}
+.kachel .k{font-size:12px;color:var(--leise);margin-top:2px}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
+td,th{padding:7px 4px;text-align:right;border-top:1px solid var(--linie)}
+th{color:var(--leise);font-weight:500;font-size:12px;border-top:none}
+td:first-child,th:first-child{text-align:left}
+.farbe{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;vertical-align:-1px}
+svg.chart{width:100%;display:block;overflow:visible;touch-action:pan-y}
+svg.chart text{fill:var(--leise);font-size:11px}
+.legende{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px;color:var(--leise)}
+.tip{position:fixed;pointer-events:none;background:#000c;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border:1px solid var(--linie);border-radius:10px;padding:8px 10px;font-size:13px;opacity:0;transition:opacity .15s;z-index:9;min-width:140px}
+.tip b{display:block;margin-bottom:4px}
+.tip div{display:flex;justify-content:space-between;gap:12px}
+.preis{display:flex;gap:10px;align-items:center;margin-top:4px}
+.preis input{flex:1;min-width:0;background:var(--karte2);color:var(--text);border:1px solid var(--linie);border-radius:12px;padding:11px 12px;font-size:17px}
+.preis button{background:var(--gelb);color:#111;border:0;border-radius:12px;padding:11px 16px;font-weight:700;font-size:15px}
+.preis button:disabled{opacity:.5}
+.hinweis{font-size:13px;color:var(--leise);margin-top:8px;min-height:18px}
+footer{color:var(--leise);font-size:12px;text-align:center;margin-top:16px}
+.warn{color:var(--gelb)}
+.leer{color:var(--leise);font-size:14px;padding:24px 0;text-align:center}
+
+/* ---------- Geräte-Detail */
+.geraet{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}
+.geraet:active{transform:scale(.98)}
+.geraet .pfeil{color:var(--leise);font-size:18px;margin-left:2px}
+#seiteGeraet{padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 96px)}
+.zurueck{background:none;border:0;color:var(--gelb);font:600 16px/1 inherit;padding:8px 0;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.gkopf{display:flex;align-items:center;gap:14px;margin:6px 2px 14px}
+.gkopf .icon{width:52px;height:52px;border-radius:15px;display:grid;place-items:center}
+.gkopf .icon svg{width:28px;height:28px}
+.gkopf h1{font-size:24px}
+.gkopf .sub{color:var(--leise);font-size:13px;margin-top:2px}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:8px;margin-left:6px;vertical-align:3px}
+.kz{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:760px){.kz{grid-template-columns:repeat(4,1fr)}}
+.kz .kachel .w{font-size:20px}
+.liveZeile{display:flex;gap:18px;flex-wrap:wrap;color:var(--leise);font-size:14px;margin-top:8px}
+.liveZeile b{color:var(--text);font-weight:600}
+.seite#seiteBalkon{padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 96px)}
+.tabs button.an[data-tab=balkon]{color:#34d399}
+.seg{display:flex;gap:6px;margin:0 0 12px}
+.seg button{flex:1;background:var(--karte2);border:0;color:var(--leise);font:600 14px/1 inherit;padding:10px 0;border-radius:11px;cursor:pointer}
+.seg button.an{background:#34d399;color:#0f1115}
+.bz{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:760px){.bz{grid-template-columns:repeat(4,1fr)}}
+.hi{color:#f87171}.lo{color:#5b9dff}
+
+/* ---------- Display (OLED) */
+#seiteDisplay{padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 96px)}
+.tabs button.an[data-tab=display]{color:#c084fc}
+.oledRahmen{background:#000;border:6px solid #2a2f3a;border-radius:10px;max-width:512px;margin:0 auto;line-height:0}
+#oledCanvas{width:100%;aspect-ratio:2/1;image-rendering:pixelated;display:block;cursor:pointer}
+.oledInfo{display:flex;justify-content:space-between;gap:8px;max-width:512px;margin:8px auto 0;color:var(--leise);font-size:13px}
+.oledPunkte{display:flex;gap:6px;justify-content:center;margin-top:6px}
+.oledPunkte i{width:8px;height:8px;border-radius:50%;background:var(--linie)}
+.oledPunkte i.an{background:#c084fc}
+.oSeiten{display:grid;gap:8px}
+.oSeite{display:flex;align-items:center;gap:10px;background:var(--karte2);border-radius:14px;padding:6px 8px 6px 12px;min-height:56px}
+.oSeite .n{flex:1;font-weight:600;font-size:16px}
+.oSeite.aus .n{color:var(--leise);font-weight:500}
+.oSeite .pf{width:44px;height:44px;border:0;border-radius:12px;background:#2a2f3a;color:var(--text);font-size:18px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.oSeite .pf:disabled{opacity:.3}
+.schalter{position:relative;width:52px;height:32px;flex:none}
+.schalter input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
+.schalter span{position:absolute;inset:0;background:#3a404d;border-radius:16px;transition:background .2s}
+.schalter span::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s}
+.schalter input:checked + span{background:#c084fc}
+.schalter input:checked + span::after{transform:translateX(20px)}
+.oFeld{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:6px 0;border-top:1px solid var(--linie)}
+.oFeld:first-of-type{border-top:0}
+.oFeld label.t{font-size:16px}
+.oFeld .w{color:var(--leise);font-variant-numeric:tabular-nums;min-width:62px;text-align:right}
+.oRegler{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--linie)}
+.oRegler:first-of-type{border-top:0}
+.oRegler input[type=range]{grid-column:1/-1;width:100%;height:32px;accent-color:#c084fc;margin:0}
+.oFeld input[type=time]{background:var(--karte2);color:var(--text);border:1px solid var(--linie);border-radius:12px;padding:9px 10px;font-size:16px;min-height:44px}
+.oZeiten{display:flex;gap:8px;align-items:center;color:var(--leise)}
+.oSpeichern{width:100%;background:#c084fc;color:#111;border:0;border-radius:14px;padding:15px;font-weight:700;font-size:17px;margin-top:12px;cursor:pointer}
+.oSpeichern:disabled{opacity:.5}
+</style>
+</head>
+<body>
+<div class="seite" id="seiteMedien">
+  <iframe id="medienFrame" title="Medien" allow="autoplay"></iframe>
+  <div class="medienFehler" id="medienFehler">Die Mediensteuerung (Klang) antwortet gerade nicht.<br>Läuft der Dienst „receiver-eq“ auf dem Pi?</div>
+</div>
+<div class="seite" id="seiteStrom">
+<div class="wrap">
+  <header>
+    <h1>Strom<span>.</span></h1>
+    <div class="punkt" id="status" role="button" tabindex="0" aria-label="Was bedeutet der Status?"><i></i><span>verbinde …</span></div>
+  </header>
+  <div class="info" id="statusInfo"></div>
+
+  <div class="grid">
+    <section class="karte" id="jetztKarte">
+      <h2>Jetzt</h2>
+      <div class="gross" id="gesamtW">–<small>W</small></div>
+      <div class="unter" id="gesamtUnter">&nbsp;</div>
+      <div class="geraete" id="geraete"></div>
+    </section>
+
+    <section class="karte zwei">
+      <h2>Verbrauch &amp; Kosten</h2>
+      <div class="kacheln">
+        <div class="kachel"><div class="t">Heute</div><div class="w" id="heuteE">–</div><div class="k" id="heuteK">–</div></div>
+        <div class="kachel"><div class="t" id="monatT">Monat</div><div class="w" id="monatE">–</div><div class="k" id="monatK">–</div></div>
+        <div class="kachel"><div class="t">Pro Jahr*</div><div class="w" id="jahrE">–</div><div class="k" id="jahrK">–</div></div>
+      </div>
+      <table id="tabelle"></table>
+      <div class="hinweis" id="hochHinweis"></div>
+    </section>
+
+    <section class="karte breit">
+      <h2>Leistung heute</h2>
+      <svg class="chart" id="kurve"></svg>
+      <div class="legende" id="legKurve"></div>
+    </section>
+
+    <section class="karte zwei">
+      <h2>kWh pro Tag · letzte 30 Tage</h2>
+      <svg class="chart" id="tage"></svg>
+      <div class="legende" id="legTage"></div>
+    </section>
+
+    <section class="karte">
+      <h2>Kosten pro Monat</h2>
+      <svg class="chart" id="monate"></svg>
+      <h2 style="margin-top:20px">Strompreis</h2>
+      <div class="preis">
+        <input id="preis" type="number" inputmode="decimal" step="0.001" min="0.01" max="4.99" aria-label="Strompreis in Euro pro kWh">
+        <button id="preisBtn">Speichern</button>
+      </div>
+      <div class="hinweis" id="preisHinweis">€ pro kWh (brutto)</div>
+    </section>
+  </div>
+  <footer id="fuss">&nbsp;</footer>
+</div>
+</div>
+<div class="seite" id="seiteGeraet">
+<div class="wrap">
+  <button class="zurueck" id="zurueck"><svg width="18" height="18" viewBox="0 0 24 24"><path fill="currentColor" d="M15.4 4.6 14 3.2 5.2 12l8.8 8.8 1.4-1.4L8 12z"/></svg>Strom</button>
+  <div class="gkopf">
+    <div class="icon" id="gIcon"></div>
+    <div><h1 id="gName">–</h1><div class="sub" id="gSub">&nbsp;</div></div>
+  </div>
+  <div class="grid">
+    <section class="karte">
+      <h2>Jetzt</h2>
+      <div class="gross" id="gWatt">–<small>W</small></div>
+      <div class="liveZeile" id="gLive"></div>
+      <div class="unter" id="gKosten">&nbsp;</div>
+    </section>
+    <section class="karte zwei">
+      <h2>Kennzahlen</h2>
+      <div class="kz" id="gKz"></div>
+    </section>
+    <section class="karte breit">
+      <h2>Leistung heute · minutengenau</h2>
+      <svg class="chart" id="gHeute"></svg>
+    </section>
+    <section class="karte breit">
+      <h2>Letzte 7 Tage · Ø je Stunde</h2>
+      <svg class="chart" id="gWoche"></svg>
+    </section>
+    <section class="karte zwei">
+      <h2>kWh pro Tag · letzte 30 Tage</h2>
+      <svg class="chart" id="gTage"></svg>
+    </section>
+    <section class="karte">
+      <h2>Typischer Tag · Ø Watt je Stunde</h2>
+      <svg class="chart" id="gProfil"></svg>
+      <div class="hinweis">Durchschnitt der letzten 30 Tage – zeigt, wann das Gerät normalerweise läuft.</div>
+    </section>
+  </div>
+</div>
+</div>
+<div class="seite" id="seiteBalkon">
+<div class="wrap">
+  <header><h1>Balkon<span>.</span></h1></header>
+  <div class="grid">
+    <section class="karte">
+      <h2>Jetzt</h2>
+      <div class="gross" id="bTemp">–<small>°C</small></div>
+      <div class="liveZeile" id="bLive"></div>
+      <div class="unter" id="bStand">&nbsp;</div>
+    </section>
+    <section class="karte zwei">
+      <h2>Höchst- und Tiefstwerte · Temperatur</h2>
+      <div class="bz" id="bKz"></div>
+    </section>
+    <section class="karte breit">
+      <div class="seg" id="bSeg"><button data-z="tag" class="an">Tag</button><button data-z="woche">Woche</button><button data-z="monat">Monat</button><button data-z="jahr">Jahr</button></div>
+      <h2 id="bTitelT">Temperatur</h2>
+      <svg class="chart" id="bChartT"></svg>
+      <div class="hinweis">Fläche = Tiefst- bis Höchstwert, Linie = Durchschnitt.</div>
+    </section>
+    <section class="karte breit">
+      <h2 id="bTitelF">Luftfeuchte</h2>
+      <svg class="chart" id="bChartF"></svg>
+    </section>
+  </div>
+</div>
+</div>
+<div class="seite" id="seiteDisplay">
+<div class="wrap">
+  <header><h1>Display<span>.</span></h1><div class="punkt" id="oStatus"><span>&nbsp;</span></div></header>
+  <div class="grid">
+    <section class="karte zwei">
+      <h2>Vorschau</h2>
+      <div class="oledRahmen"><canvas id="oledCanvas" width="128" height="64"></canvas></div>
+      <div class="oledInfo"><span id="oledName">&nbsp;</span><span id="oledNacht"></span></div>
+      <div class="oledPunkte" id="oledPunkte"></div>
+      <div class="hinweis">Zeigt die Seiten wie auf dem kleinen Display. Antippen = nächste Seite.</div>
+    </section>
+    <section class="karte">
+      <h2>Seiten</h2>
+      <div class="oSeiten" id="oSeiten"></div>
+    </section>
+    <section class="karte">
+      <h2>Einstellungen</h2>
+      <div class="oRegler"><label class="t" for="oDauer">Sekunden pro Seite</label><span class="w" id="oDauerW"></span>
+        <input type="range" id="oDauer" min="3" max="60" step="1"></div>
+      <div class="oRegler"><label class="t" for="oAbfrage">Abfrage-Intervall</label><span class="w" id="oAbfrageW"></span>
+        <input type="range" id="oAbfrage" min="5" max="60" step="1"></div>
+      <div class="oRegler"><label class="t" for="oHell">Helligkeit</label><span class="w" id="oHellW"></span>
+        <input type="range" id="oHell" min="0" max="255" step="5"></div>
+      <div class="oFeld"><label class="t" for="oSong">Song nur wenn Musik läuft</label>
+        <span class="schalter"><input type="checkbox" id="oSong"><span></span></span></div>
+      <div class="oFeld"><label class="t" for="oNacht">Nachtmodus (Display aus)</label>
+        <span class="schalter"><input type="checkbox" id="oNacht"><span></span></span></div>
+      <div class="oFeld"><span class="oZeiten"><label for="oVon">von</label><input type="time" id="oVon"></span>
+        <span class="oZeiten"><label for="oBis">bis</label><input type="time" id="oBis"></span></div>
+      <button class="oSpeichern" id="oSpeichern">Speichern</button>
+      <div class="hinweis" id="oHinweis"></div>
+    </section>
+  </div>
+</div>
+</div>
+<nav class="tabs">
+  <button data-tab="medien" aria-label="Medien"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3z"/></svg>Medien</button>
+  <button data-tab="strom" aria-label="Strom"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>Strom</button>
+  <button data-tab="balkon" aria-label="Balkon"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M15 13V5a3 3 0 0 0-6 0v8a5 5 0 1 0 6 0zm-3-9a1 1 0 0 1 1 1v3h-2V5a1 1 0 0 1 1-1z"/></svg>Balkon</button>
+  <button data-tab="display" aria-label="Display"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 5h18a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-7v2h3v2H7v-2h3v-2H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2v8h16V7zm2 1h6v2H6zm0 3h9v2H6z"/></svg>Display</button>
+</nav>
+<div class="tip" id="tip"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const fmt = (v, d) => (v ?? 0).toLocaleString("de-DE", {minimumFractionDigits: d, maximumFractionDigits: d});
+const eur = v => fmt(v, 2) + " €";
+const kwh = v => fmt(v, v < 10 ? 2 : 1) + " kWh";
+const ICONS = {
+  "3D Drucker": '<path d="M6 3h12v4H6zM4 8h16v8h-3v5H7v-5H4zM9 14h6v5H9z" fill="currentColor"/>',
+  "Kühlschrank": '<path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 8v10h10V10zm0-6v4h10V4zm2 1h2v2H9zm0 7h2v4H9z" fill="currentColor"/>',
+  "Kaffeemaschine": '<path d="M5 2h14v3h-2v2a4 4 0 0 1-3 3.9V12h4a3 3 0 0 1 0 6h-1v1a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zm12 12v2h1a1 1 0 0 0 0-2zM7 14v5a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-5z" fill="currentColor"/>'
+};
+const ICON_STANDARD = '<path d="M9 2v5H7v6a5 5 0 0 0 4 4.9V22h2v-4.1A5 5 0 0 0 17 13V7h-2V2h-2v5h-2V2z" fill="currentColor"/>';
+
+let Z = null;          // letzte Zusammenfassung
+let J = null;          // letzte Live-Werte
+
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function hexA(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+}
+function rundeSkala(max) {
+  if (max <= 0) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(max)));
+  for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= max) return m * p;
+  return 10 * p;
+}
+function mass(svg, h) {
+  const W = Math.max(260, Math.round(svg.getBoundingClientRect().width || svg.parentNode.clientWidth - 32));
+  const H = h || (W < 500 ? 200 : 240);
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.style.height = H + "px";
+  return [W, H];
+}
+function legende(id) {
+  $(id).innerHTML = Z.geraete.map(g => `<span><i class="farbe" style="background:${Z.farben[g]}"></i>${g}</span>`).join("");
+}
+
+// ---------------- Tooltip
+const tip = $("tip");
+function zeigeTip(ev, html) {
+  tip.innerHTML = html; tip.style.opacity = 1;
+  const x = Math.min(ev.clientX + 14, innerWidth - tip.offsetWidth - 8);
+  const y = Math.max(8, ev.clientY - tip.offsetHeight - 12);
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+function versteckeTip() { tip.style.opacity = 0; }
+addEventListener("scroll", versteckeTip, {passive: true});
+
+// ---------------- Achsen
+function achsen(svg, max, einheit, W, H, L, B) {
+  for (let i = 0; i <= 4; i++) {
+    const y = H - B - (H - B - 10) * i / 4;
+    el("line", {x1: L, x2: W, y1: y, y2: y, stroke: "#2a2f3a", "stroke-width": 1, "vector-effect": "non-scaling-stroke"}, svg);
+    const t = el("text", {x: L - 8, y: y + 4, "text-anchor": "end"}, svg);
+    const schritt = max / 4; let st = 0; while (st < 3 && Math.abs(schritt * 10 ** st - Math.round(schritt * 10 ** st)) > 1e-6) st++;
+    t.textContent = fmt(max * i / 4, st) + (i === 4 ? " " + einheit : "");
+  }
+}
+
+// ---------------- Leistungskurve heute
+function zeichneKurve() {
+  const svg = $("kurve"); svg.innerHTML = "";
+  const [W, H] = mass(svg), L = 46, B = 22;
+  const reihen = Z.geraete.map(g => Z.kurve_heute[g] || []);
+  let max = 0;
+  reihen.forEach(r => r.forEach(v => { if (v != null && v > max) max = v; }));
+  if (max === 0) { svg.innerHTML = ""; el("text", {x: W / 2, y: H / 2, "text-anchor": "middle"}, svg).textContent = "Noch keine Messwerte von heute"; return; }
+  max = rundeSkala(max * 1.05);
+  achsen(svg, max, "W", W, H, L, B);
+  const X = s => L + (W - L) * s / 288, Y = v => H - B - (H - B - 10) * v / max;
+  for (let h = 0; h <= 24; h += (W < 500 ? 6 : 3)) {
+    const t = el("text", {x: X(h * 12), y: H - 6, "text-anchor": h === 0 ? "start" : h === 24 ? "end" : "middle"}, svg);
+    t.textContent = String(h).padStart(2, "0") + ":00";
+  }
+  Z.geraete.forEach((g, gi) => {
+    const r = reihen[gi], f = Z.farben[g];
+    let d = "", flaeche = "", start = null;
+    r.forEach((v, s) => {
+      if (v == null) { if (start != null) { flaeche += `L${X(s - 1)},${Y(0)}Z`; start = null; } return; }
+      if (start == null) { d += `M${X(s)},${Y(v)}`; flaeche += `M${X(s)},${Y(0)}L${X(s)},${Y(v)}`; start = s; }
+      else { d += `L${X(s)},${Y(v)}`; flaeche += `L${X(s)},${Y(v)}`; }
+    });
+    if (start != null) { let l = r.length - 1; while (r[l] == null) l--; flaeche += `L${X(l)},${Y(0)}Z`; }
+    el("path", {d: flaeche, fill: hexA(f, .12)}, svg);
+    el("path", {d, fill: "none", stroke: f, "stroke-width": 2, "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke"}, svg);
+  });
+  const jetztSlot = Math.floor((new Date().getHours() * 60 + new Date().getMinutes()) / 5);
+  el("line", {x1: X(jetztSlot), x2: X(jetztSlot), y1: 10, y2: H - B, stroke: "#fbbf24", "stroke-dasharray": "3 4", "stroke-width": 1, "vector-effect": "non-scaling-stroke", opacity: .6}, svg);
+  const cursor = el("line", {y1: 10, y2: H - B, stroke: "#eef1f6", "stroke-width": 1, "vector-effect": "non-scaling-stroke", opacity: 0}, svg);
+  const fang = el("rect", {x: L, y: 0, width: W - L, height: H - B, fill: "transparent"}, svg);
+  const bewegen = ev => {
+    const p = ev.touches ? ev.touches[0] : ev;
+    const b = svg.getBoundingClientRect();
+    const s = Math.max(0, Math.min(287, Math.round(((p.clientX - b.left) / b.width * W - L) / (W - L) * 288)));
+    cursor.setAttribute("x1", X(s)); cursor.setAttribute("x2", X(s)); cursor.setAttribute("opacity", .5);
+    const zeit = String(Math.floor(s / 12)).padStart(2, "0") + ":" + String(s % 12 * 5).padStart(2, "0");
+    zeigeTip(p, `<b>${zeit} Uhr</b>` + Z.geraete.map((g, gi) =>
+      `<div><span><i class="farbe" style="background:${Z.farben[g]}"></i>${g}</span><span>${reihen[gi][s] == null ? "–" : fmt(reihen[gi][s], 0) + " W"}</span></div>`).join(""));
+  };
+  fang.addEventListener("mousemove", bewegen);
+  fang.addEventListener("touchmove", bewegen, {passive: true});
+  fang.addEventListener("touchstart", bewegen, {passive: true});
+  const weg = () => { cursor.setAttribute("opacity", 0); versteckeTip(); };
+  fang.addEventListener("mouseleave", weg); fang.addEventListener("touchend", weg);
+}
+
+// ---------------- Balken (gestapelt)
+function zeichneBalken(svgId, eintraege, beschriftung, wert, einheit, tipTitel) {
+  const svg = $(svgId); svg.innerHTML = "";
+  const [W, H] = mass(svg, svgId === "monate" ? 180 : 0), L = 46, B = 22;
+  const summen = eintraege.map(e => Z.geraete.reduce((s, g) => s + wert(e, g), 0));
+  const roh = Math.max(0, ...summen);
+  if (roh === 0) { el("text", {x: W / 2, y: H / 2, "text-anchor": "middle"}, svg).textContent = "Noch keine Daten"; return; }
+  const max = rundeSkala(roh * 1.05);
+  achsen(svg, max, einheit, W, H, L, B);
+  const n = eintraege.length, slot = (W - L) / n, bw = Math.max(4, slot * .68);
+  const Y = v => (H - B - 10) * v / max;
+  const jede = Math.max(1, Math.ceil(n / Math.floor((W - L) / 48)));
+  eintraege.forEach((e, i) => {
+    const x = L + slot * i + (slot - bw) / 2;
+    let y = H - B;
+    const gruppe = el("g", {}, svg);
+    Z.geraete.forEach((g, gi) => {
+      const v = wert(e, g); if (v <= 0) return;
+      const h = Y(v);
+      el("rect", {x, y: y - h, width: bw, height: Math.max(h, .5), fill: Z.farben[g], rx: gi === Z.geraete.length - 1 ? 3 : 0}, gruppe);
+      y -= h;
+    });
+    if ((n - 1 - i) % jede === 0) {
+      const t = el("text", {x: x + bw / 2, y: H - 6, "text-anchor": "middle"}, svg);
+      t.textContent = beschriftung(e);
+    }
+    const fang = el("rect", {x: L + slot * i, y: 0, width: slot, height: H - B, fill: "transparent"}, svg);
+    const zeigen = ev => {
+      const p = ev.touches ? ev.touches[0] : ev;
+      gruppe.setAttribute("opacity", .8);
+      zeigeTip(p, `<b>${tipTitel(e)}</b>` + Z.geraete.map(g =>
+        `<div><span><i class="farbe" style="background:${Z.farben[g]}"></i>${g}</span><span>${einheit === "€" ? eur(wert(e, g)) : kwh(wert(e, g))}</span></div>`).join("") +
+        `<div style="margin-top:4px;border-top:1px solid #2a2f3a;padding-top:4px"><span>Summe</span><span><b style="display:inline">${einheit === "€" ? eur(summen[i]) : kwh(summen[i]) + " · " + eur(summen[i] * Z.preis)}</b></span></div>`);
+    };
+    fang.addEventListener("mousemove", zeigen);
+    fang.addEventListener("touchstart", zeigen, {passive: true});
+    const weg = () => { gruppe.setAttribute("opacity", 1); versteckeTip(); };
+    fang.addEventListener("mouseleave", weg); fang.addEventListener("touchend", weg);
+  });
+}
+
+// ---------------- Zahlen
+function zeigeZahlen() {
+  const p = Z.preis;
+  const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+  const h = sum(Z.heute_kwh), m = sum(Z.monat_kwh), jahr = Z.schnitt_kwh_pro_tag * 365;
+  const kw = v => fmt(v, v < 10 ? 2 : v < 100 ? 1 : 0) + "<small> kWh</small>";
+  $("heuteE").innerHTML = kw(h); $("heuteK").textContent = eur(h * p);
+  $("monatT").textContent = new Date(Z.monat + "-01T12:00").toLocaleDateString("de-DE", {month: "long"});
+  $("monatE").innerHTML = kw(m); $("monatK").textContent = eur(m * p);
+  $("jahrE").innerHTML = kw(jahr); $("jahrK").textContent = eur(jahr * p);
+  $("hochHinweis").textContent = Z.schnitt_basis_tage
+    ? `* Hochrechnung aus dem Schnitt der letzten ${Z.schnitt_basis_tage} Tag${Z.schnitt_basis_tage > 1 ? "e" : ""} × 365.`
+    : "* Hochrechnung, sobald ein ganzer Tag gemessen ist.";
+  $("tabelle").innerHTML = `<tr><th>Gerät</th><th>Heute kWh</th><th>Monat kWh</th><th>Monat €</th></tr>` +
+    Z.geraete.map(g => `<tr><td><i class="farbe" style="background:${Z.farben[g]}"></i>${g}</td><td>${fmt(Z.heute_kwh[g] || 0, 2)}</td><td>${fmt(Z.monat_kwh[g] || 0, 2)}</td><td>${fmt((Z.monat_kwh[g] || 0) * p, 2)}</td></tr>`).join("");
+  if (document.activeElement !== $("preis")) $("preis").value = p.toFixed(3);
+  const letzte = Z.letzte_messung ? new Date(Z.letzte_messung) : null;
+  const alt = !letzte || Date.now() - letzte > 3 * 60 * 1000;
+  $("fuss").innerHTML = letzte
+    ? `Letzte Messung ${letzte.toLocaleString("de-DE", {dateStyle: "short", timeStyle: "short"})} · ${Z.zeilen.toLocaleString("de-DE")} Messwerte` +
+      (alt ? ` · <span class="warn">älter als 3 min – Logger hängt?</span>` : "")
+    : `<span class="warn">Noch keine Messwerte gespeichert.</span>`;
+}
+
+function zeigeJetzt() {
+  if (!J || !Z) return;
+  let ges = 0;
+  const box = $("geraete");
+  box.innerHTML = Z.geraete.map(g => {
+    const w = J.watt[g];
+    ges += w || 0;
+    const max = Math.max(Z.max_w_heute[g] || 0, w || 0, 1);
+    const an = (w || 0) > 2, f = Z.farben[g];
+    return `<div class="geraet ${an ? "" : "aus"}" data-name="${g.replace(/"/g, "&quot;")}" role="button" tabindex="0">
+      <div class="icon" style="background:${hexA(f, .18)};color:${f}"><svg viewBox="0 0 24 24">${ICONS[g] || ICON_STANDARD}</svg></div>
+      <div class="name">${g}</div>
+      <div class="watt">${w == null ? "–" : fmt(w, w < 10 ? 1 : 0)}<small> W</small><span class="pfeil">›</span></div>
+      <div class="bar"><b style="width:${Math.min(100, (w || 0) / max * 100)}%;background:${f}"></b></div>
+    </div>`;
+  }).join("");
+  $("gesamtW").innerHTML = fmt(ges, 0) + "<small>W</small>";
+  const proStunde = ges / 1000 * Z.preis;
+  $("gesamtUnter").textContent = `≈ ${eur(proStunde)} pro Stunde · ${eur(proStunde * 24)} pro Tag bei diesem Verbrauch`;
+  const st = $("status");
+  const live = J.quelle === "live";
+  const uhr = J.zeit ? new Date(J.zeit).toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"}) : "–";
+  st.className = "punkt" + (live ? "" : " alt");
+  st.querySelector("span").textContent = live ? "live" : "letzte Messung " + uhr;
+  const info = $("statusInfo");
+  if (live) {
+    info.innerHTML = `<b>live</b>: Die Watt kommen alle 5 Sekunden direkt von Home Assistant (zuletzt ${new Date(J.zeit).toLocaleTimeString("de-DE")}).`;
+    if (!info.dataset.manuell) info.classList.remove("offen");
+  } else {
+    info.innerHTML = `<b>Live-Werte gerade nicht verfügbar.</b> ${J.grund || "Home Assistant hat nicht geantwortet"}. ` +
+      `Angezeigt wird die letzte gespeicherte Minutenmessung von <b>${uhr} Uhr</b>. ` +
+      `Die Seite versucht es alle 5 Sekunden neu; kWh und Kosten sind davon nicht betroffen.`;
+    if (!info.dataset.zu) info.classList.add("offen");
+  }
+}
+function statusUmschalten() {
+  const info = $("statusInfo");
+  const offen = info.classList.toggle("offen");
+  info.dataset.manuell = offen ? "1" : "";
+  info.dataset.zu = offen ? "" : "1";
+}
+$("status").addEventListener("click", statusUmschalten);
+$("status").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") statusUmschalten(); });
+
+
+// ---------------- Allgemeine Diagramme (eine Farbe)
+function linienChart(svg, werte, o) {
+  svg.innerHTML = "";
+  const [W, H] = mass(svg, o.hoehe), L = 46, B = 22, n = werte.length;
+  let max = 0; werte.forEach(v => { if (v != null && v > max) max = v; });
+  if (max === 0) { el("text", {x: W / 2, y: H / 2, "text-anchor": "middle"}, svg).textContent = o.leer || "Noch keine Messwerte"; return; }
+  max = rundeSkala(max * 1.05);
+  achsen(svg, max, o.einheit || "W", W, H, L, B);
+  const X = i => L + (W - L) * i / (n - 1), Y = v => H - B - (H - B - 10) * v / max;
+  o.xLabels.forEach(([i, txt]) => {
+    const t = el("text", {x: X(i), y: H - 6, "text-anchor": i === 0 ? "start" : i >= n - 1 ? "end" : "middle"}, svg); t.textContent = txt;
+  });
+  (o.trenner || []).forEach(i => el("line", {x1: X(i), x2: X(i), y1: 10, y2: H - B, stroke: "#2a2f3a", "stroke-width": 1}, svg));
+  let d = "", fl = "", offen = false, letztes = 0;
+  werte.forEach((v, i) => {
+    if (v == null) { if (offen) { fl += `L${X(letztes)},${Y(0)}Z`; offen = false; } return; }
+    if (!offen) { d += `M${X(i)},${Y(v)}`; fl += `M${X(i)},${Y(0)}L${X(i)},${Y(v)}`; offen = true; }
+    else { d += `L${X(i)},${Y(v)}`; fl += `L${X(i)},${Y(v)}`; }
+    letztes = i;
+  });
+  if (offen) fl += `L${X(letztes)},${Y(0)}Z`;
+  el("path", {d: fl, fill: hexA(o.farbe, .16)}, svg);
+  el("path", {d, fill: "none", stroke: o.farbe, "stroke-width": 1.8, "stroke-linejoin": "round"}, svg);
+  if (o.markiere != null) el("line", {x1: X(o.markiere), x2: X(o.markiere), y1: 10, y2: H - B, stroke: "#fbbf24", "stroke-dasharray": "3 4", opacity: .6}, svg);
+  const cursor = el("line", {y1: 10, y2: H - B, stroke: "#eef1f6", opacity: 0}, svg);
+  const punkt = el("circle", {r: 4, fill: o.farbe, stroke: "#0f1115", "stroke-width": 2, opacity: 0}, svg);
+  const fang = el("rect", {x: L, y: 0, width: W - L, height: H - B, fill: "transparent"}, svg);
+  const bewegen = ev => {
+    const p = ev.touches ? ev.touches[0] : ev, b = svg.getBoundingClientRect();
+    const i = Math.max(0, Math.min(n - 1, Math.round((p.clientX - b.left - L) / (b.width - L) * (n - 1))));
+    cursor.setAttribute("x1", X(i)); cursor.setAttribute("x2", X(i)); cursor.setAttribute("opacity", .45);
+    if (werte[i] != null) { punkt.setAttribute("cx", X(i)); punkt.setAttribute("cy", Y(werte[i])); punkt.setAttribute("opacity", 1); }
+    else punkt.setAttribute("opacity", 0);
+    zeigeTip(p, o.tip(i));
+  };
+  const weg = () => { cursor.setAttribute("opacity", 0); punkt.setAttribute("opacity", 0); versteckeTip(); };
+  fang.addEventListener("mousemove", bewegen); fang.addEventListener("touchstart", bewegen, {passive: true});
+  fang.addEventListener("touchmove", bewegen, {passive: true});
+  fang.addEventListener("mouseleave", weg); fang.addEventListener("touchend", weg);
+}
+function saeulenChart(svg, werte, o) {
+  svg.innerHTML = "";
+  const [W, H] = mass(svg, o.hoehe), L = 46, B = 22, n = werte.length;
+  const roh = Math.max(0, ...werte.map(v => v || 0));
+  if (roh === 0) { el("text", {x: W / 2, y: H / 2, "text-anchor": "middle"}, svg).textContent = o.leer || "Noch keine Daten"; return; }
+  const max = rundeSkala(roh * 1.05);
+  achsen(svg, max, o.einheit, W, H, L, B);
+  const slot = (W - L) / n, bw = Math.max(3, slot * .68), Y = v => (H - B - 10) * v / max;
+  const jede = Math.max(1, Math.ceil(n / Math.floor((W - L) / 44)));
+  werte.forEach((v, i) => {
+    const x = L + slot * i + (slot - bw) / 2, h = Y(v || 0);
+    const r = el("rect", {x, y: H - B - h, width: bw, height: Math.max(h, v ? 1 : 0), rx: 3, fill: o.farbe, opacity: o.hervor && o.hervor(i) ? 1 : .75}, svg);
+    if ((n - 1 - i) % jede === 0) { const t = el("text", {x: x + bw / 2, y: H - 6, "text-anchor": "middle"}, svg); t.textContent = o.label(i); }
+    const fang = el("rect", {x: L + slot * i, y: 0, width: slot, height: H - B, fill: "transparent"}, svg);
+    const zeigen = ev => { const p = ev.touches ? ev.touches[0] : ev; r.setAttribute("opacity", 1); zeigeTip(p, o.tip(i)); };
+    const weg = () => { r.setAttribute("opacity", o.hervor && o.hervor(i) ? 1 : .75); versteckeTip(); };
+    fang.addEventListener("mousemove", zeigen); fang.addEventListener("touchstart", zeigen, {passive: true});
+    fang.addEventListener("mouseleave", weg); fang.addEventListener("touchend", weg);
+  });
+}
+
+// ---------------- Geräte-Detail
+let G = null, gName = null;
+const hhmm = min => `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")} min`;
+const wFmt = v => v == null ? "–" : fmt(v, v < 10 ? 1 : 0) + " W";
+async function ladeGeraet() {
+  if (!gName) return;
+  try {
+    const r = await fetch("api/geraet?name=" + encodeURIComponent(gName), {cache: "no-store"});
+    if (!r.ok) { $("gSub").textContent = "Gerät nicht gefunden"; return; }
+    G = await r.json(); zeigeGeraet();
+  } catch (e) { $("gSub").textContent = "Keine Verbindung zum Pi"; }
+}
+function geraetLive() {
+  if (!G) return;
+  const w = J && J.watt && gName in J.watt ? J.watt[gName] : (G.zuletzt ? G.zuletzt.watt : null);
+  const an = (w || 0) > 2;
+  $("gWatt").innerHTML = (w == null ? "–" : fmt(w, w < 10 ? 1 : 0)) + "<small>W</small>";
+  $("gSub").innerHTML = (an ? "läuft" : "aus / Standby") +
+    `<span class="badge" style="background:${hexA(G.farbe, .2)};color:${G.farbe}">${J && J.quelle === "live" ? "live" : "Minutenwert"}</span>`;
+  const z = G.zuletzt || {};
+  $("gLive").innerHTML = `<span>Spannung <b>${z.volt == null ? "–" : fmt(z.volt, 0) + " V"}</b></span>` +
+    `<span>Strom <b>${z.ampere == null ? "–" : fmt(z.ampere, 2) + " A"}</b></span>` +
+    `<span>Zähler <b>${z.zaehler_kwh == null ? "–" : fmt(z.zaehler_kwh, 3) + " kWh"}</b></span>`;
+  const proStd = (w || 0) / 1000 * G.preis;
+  $("gKosten").textContent = an ? `≈ ${eur(proStd)} pro Stunde, solange es so läuft` : " ";
+}
+function zeigeGeraet() {
+  const g = G, f = g.farbe, p = g.preis;
+  $("gName").textContent = g.name;
+  $("gIcon").style.background = hexA(f, .18); $("gIcon").style.color = f;
+  $("gIcon").innerHTML = `<svg viewBox="0 0 24 24">${ICONS[g.name] || ICON_STANDARD}</svg>`;
+  geraetLive();
+  const jahr = g.schnitt_kwh_pro_tag * 365;
+  const standbyJahr = g.standby_w ? g.standby_w * 8.76 * p : null;
+  const k = (t, w, u) => `<div class="kachel"><div class="t">${t}</div><div class="w">${w}</div><div class="k">${u}</div></div>`;
+  $("gKz").innerHTML =
+    k("Heute", fmt(g.heute_kwh, 3) + "<small> kWh</small>", eur(g.heute_kwh * p)) +
+    k(new Date(g.heute + "T12:00").toLocaleDateString("de-DE", {month: "long"}), fmt(g.monat_kwh, 2) + "<small> kWh</small>", eur(g.monat_kwh * p)) +
+    k("Pro Jahr*", fmt(jahr, jahr < 100 ? 1 : 0) + "<small> kWh</small>", eur(jahr * p)) +
+    k("Laufzeit heute", hhmm(g.an_min_heute), `${g.einschalt_heute}× eingeschaltet`) +
+    k("Spitze heute", wFmt(g.max_w_heute), g.max_zeit_heute ? "um " + g.max_zeit_heute + " Uhr" : "–") +
+    k("Ø heute", wFmt(g.mittel_w_heute), "über alle Minuten") +
+    k("Standby", g.standby_w == null ? "–" : fmt(g.standby_w, 1) + "<small> W</small>",
+      standbyJahr == null ? "kein Standby gemessen" : "≈ " + eur(standbyJahr) + " pro Jahr") +
+    k("Ø pro Tag", fmt(g.schnitt_kwh_pro_tag, 3) + "<small> kWh</small>", eur(g.schnitt_kwh_pro_tag * p) + " · *×365");
+  zeichneGeraet();
+}
+function zeichneGeraet() {
+  const g = G, f = g.farbe;
+  const jetzt = new Date(), jm = jetzt.getHours() * 60 + jetzt.getMinutes();
+  const uhr = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+  const schmal = $("gHeute").getBoundingClientRect().width < 500;
+  linienChart($("gHeute"), g.minuten_heute, {
+    farbe: f, markiere: jm,
+    xLabels: Array.from({length: 24 / (schmal ? 6 : 3) + 1}, (_, k) => [Math.min(1439, k * (schmal ? 6 : 3) * 60), uhr(k * (schmal ? 6 : 3) * 60).replace("24:00", "24:00")]),
+    tip: i => `<b>${uhr(i)} Uhr</b><div><span>Leistung</span><span>${wFmt(g.minuten_heute[i])}</span></div>`,
+    leer: "Heute noch keine Messwerte"
+  });
+  const tage = g.woche_tage, ws = g.woche_stunden;
+  linienChart($("gWoche"), ws, {
+    farbe: f, trenner: tage.map((_, k) => k * 24).slice(1),
+    xLabels: tage.map((d, k) => [k * 24 + 12, new Date(d + "T12:00").toLocaleDateString("de-DE", {weekday: "short"})]),
+    tip: i => `<b>${new Date(tage[Math.floor(i / 24)] + "T12:00").toLocaleDateString("de-DE", {weekday: "short", day: "numeric", month: "short"})}, ${String(i % 24).padStart(2, "0")}–${String(i % 24 + 1).padStart(2, "0")} Uhr</b><div><span>Ø Leistung</span><span>${wFmt(ws[i])}</span></div>`
+  });
+  saeulenChart($("gTage"), g.tage.map(t => t.kwh), {
+    farbe: f, einheit: "kWh", hervor: i => i === g.tage.length - 1,
+    label: i => g.tage[i].datum.slice(8, 10) + "." + g.tage[i].datum.slice(5, 7) + ".",
+    tip: i => { const t = g.tage[i]; return `<b>${new Date(t.datum + "T12:00").toLocaleDateString("de-DE", {weekday: "short", day: "numeric", month: "short"})}</b>` +
+      `<div><span>Verbrauch</span><span>${kwh(t.kwh)}</span></div><div><span>Kosten</span><span>${eur(t.kwh * g.preis)}</span></div>` +
+      `<div><span>Laufzeit</span><span>${hhmm(Math.round(t.an_h * 60))}</span></div>`; }
+  });
+  saeulenChart($("gProfil"), g.profil, {
+    farbe: f, einheit: "W", hoehe: 180, hervor: i => i === jetzt.getHours(),
+    label: i => String(i).padStart(2, "0"),
+    tip: i => `<b>${String(i).padStart(2, "0")}–${String(i + 1).padStart(2, "0")} Uhr</b><div><span>Ø Leistung</span><span>${wFmt(g.profil[i])}</span></div>`
+  });
+}
+function oeffneGeraet(name) { location.hash = "geraet/" + encodeURIComponent(name); }
+$("geraete").addEventListener("click", ev => {
+  const k = ev.target.closest(".geraet"); if (k && k.dataset.name) oeffneGeraet(k.dataset.name);
+});
+$("zurueck").addEventListener("click", () => { location.hash = "strom"; });
+
+// ---------------- Laden
+async function ladeZusammenfassung() {
+  try {
+    const r = await fetch("api/zusammenfassung", {cache: "no-store"});
+    Z = await r.json();
+    legende("legKurve"); legende("legTage");
+    zeigeZahlen(); zeichneAlles();
+    zeigeJetzt();
+  } catch (e) {
+    $("fuss").innerHTML = `<span class="warn">Keine Verbindung zum Pi.</span>`;
+  }
+}
+function zeichneAlles() {
+    zeichneKurve();
+    zeichneBalken("tage", Z.tage, e => e.datum.slice(8, 10) + "." + e.datum.slice(5, 7) + ".",
+      (e, g) => e.kwh[g] || 0, "kWh",
+      e => new Date(e.datum + "T12:00").toLocaleDateString("de-DE", {weekday: "short", day: "numeric", month: "short"}));
+    zeichneBalken("monate", Z.monate, e => new Date(e.monat + "-01T12:00").toLocaleDateString("de-DE", {month: "short"}),
+      (e, g) => (e.kwh[g] || 0) * Z.preis, "€",
+      e => new Date(e.monat + "-01T12:00").toLocaleDateString("de-DE", {month: "long", year: "numeric"}));
+}
+async function ladeJetzt() {
+  try {
+    const r = await fetch("api/jetzt", {cache: "no-store"});
+    J = await r.json(); zeigeJetzt(); if (aktiverTab === "geraet") geraetLive();
+  } catch (e) {
+    const st = $("status"); st.className = "punkt alt"; st.querySelector("span").textContent = "offline";
+  }
+}
+$("preisBtn").addEventListener("click", async () => {
+  const p = parseFloat(String($("preis").value).replace(",", "."));
+  if (!(p > 0 && p < 5)) { $("preisHinweis").textContent = "Bitte einen Preis zwischen 0 und 5 € eingeben."; return; }
+  $("preisBtn").disabled = true;
+  try {
+    const r = await fetch("api/preis", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({preis: p})});
+    const j = await r.json();
+    $("preisHinweis").textContent = j.ok ? `Gespeichert: ${fmt(j.preis, 3)} € pro kWh` : j.fehler;
+    await ladeZusammenfassung();
+  } finally { $("preisBtn").disabled = false; }
+});
+let groesse;
+addEventListener("resize", () => { clearTimeout(groesse); groesse = setTimeout(() => { if (aktiverTab === "geraet" && G) zeichneGeraet(); else if (Z) zeichneAlles(); }, 200); });
+const stromSichtbar = () => !document.hidden && (aktiverTab === "strom" || aktiverTab === "geraet");
+document.addEventListener("visibilitychange", () => { if (stromSichtbar()) { ladeJetzt(); ladeZusammenfassung(); } });
+
+// ---------------- Reiter Medien / Strom
+// ---------------- Balkon (Thermometer)
+let BK = null, bZeit = "tag";
+const BK_TITEL = {tag: "letzte 24 Stunden · je 15 Minuten", woche: "letzte 7 Tage · je Stunde", monat: "letzte 31 Tage · je Tag", jahr: "letzte 12 Monate · je Monat"};
+const gradF = v => v == null ? "–" : fmt(v, 1) + " °C";
+async function ladeBalkon() {
+  try {
+    const r = await fetch("api/balkon", {cache: "no-store"});
+    BK = await r.json(); zeigeBalkon();
+  } catch (e) { $("bStand").textContent = "Keine Verbindung zum Pi"; }
+}
+function bLabel(k, zeit) {
+  const d = new Date(k.length === 7 ? k + "-01T12:00" : k.length === 10 ? k + "T12:00" : k);
+  if (zeit === "tag") return d.toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"});
+  if (zeit === "woche") return d.toLocaleDateString("de-DE", {weekday: "short", hour: "2-digit"}) + " Uhr";
+  if (zeit === "monat") return d.toLocaleDateString("de-DE", {weekday: "short", day: "numeric", month: "short"});
+  return d.toLocaleDateString("de-DE", {month: "long", year: "numeric"});
+}
+function bAchse(k, zeit) {
+  const d = new Date(k.length === 7 ? k + "-01T12:00" : k.length === 10 ? k + "T12:00" : k);
+  if (zeit === "tag") return d.getMinutes() === 0 && d.getHours() % 3 === 0 ? String(d.getHours()) + " Uhr" : null;
+  if (zeit === "woche") return d.getHours() === 0 ? d.toLocaleDateString("de-DE", {weekday: "short"}) : null;
+  if (zeit === "monat") return d.getDay() === 1 ? d.toLocaleDateString("de-DE", {day: "numeric", month: "numeric"}) : null;
+  return d.toLocaleDateString("de-DE", {month: "short"});
+}
+function bandChart(svg, daten, o) {
+  svg.innerHTML = "";
+  const [W, H] = mass(svg, o.hoehe), L = 46, B = 22, n = daten.length;
+  if (n === 0) { el("text", {x: W / 2, y: H / 2, "text-anchor": "middle"}, svg).textContent = "Noch keine Messwerte"; return; }
+  let lo = Math.min(...daten.map(d => d[1])), hi = Math.max(...daten.map(d => d[3]));
+  if (hi - lo < (o.mind || 4)) { const m = (hi + lo) / 2; lo = m - (o.mind || 4) / 2; hi = m + (o.mind || 4) / 2; }
+  const schritt = o.schritt || (hi - lo > 30 ? 10 : hi - lo > 12 ? 5 : 2);
+  lo = Math.floor((lo - (hi - lo) * .05) / schritt) * schritt; hi = Math.ceil((hi + (hi - lo) * .05) / schritt) * schritt;
+  const X = i => n === 1 ? L + (W - L) / 2 : L + (W - L) * i / (n - 1), Y = v => 10 + (H - B - 10) * (hi - v) / (hi - lo);
+  for (let v = lo; v <= hi + 1e-9; v += schritt) {
+    el("line", {x1: L, x2: W, y1: Y(v), y2: Y(v), stroke: "#2a2f3a", "stroke-width": 1}, svg);
+    const t = el("text", {x: L - 6, y: Y(v) + 4, "text-anchor": "end"}, svg); t.textContent = fmt(v, 0) + o.einheit;
+  }
+  if (lo < 0 && hi > 0) el("line", {x1: L, x2: W, y1: Y(0), y2: Y(0), stroke: "#5b9dff", "stroke-width": 1, "stroke-dasharray": "4 4", opacity: .6}, svg);
+  let last = -99;
+  daten.forEach((d, i) => { const a = bAchse(d[0], o.zeit); if (a && X(i) - last > 44) { const t = el("text", {x: X(i), y: H - 6, "text-anchor": "middle"}, svg); t.textContent = a; last = X(i); } });
+  const oben = daten.map((d, i) => `${i ? "L" : "M"}${X(i)},${Y(d[3])}`).join("");
+  const unten = daten.slice().reverse().map((d, j) => `L${X(n - 1 - j)},${Y(d[1])}`).join("");
+  if (n > 1) el("path", {d: oben + unten + "Z", fill: hexA(o.farbe, .2)}, svg);
+  el("path", {d: daten.map((d, i) => `${i ? "L" : "M"}${X(i)},${Y(d[2])}`).join(""), fill: "none", stroke: o.farbe, "stroke-width": 2, "stroke-linejoin": "round"}, svg);
+  if (n === 1) el("circle", {cx: X(0), cy: Y(daten[0][2]), r: 4, fill: o.farbe}, svg);
+  const cursor = el("line", {y1: 10, y2: H - B, stroke: "#eef1f6", opacity: 0}, svg);
+  const fang = el("rect", {x: L, y: 0, width: W - L, height: H - B, fill: "transparent"}, svg);
+  const bewegen = ev => {
+    const p = ev.touches ? ev.touches[0] : ev, b = svg.getBoundingClientRect();
+    const i = n === 1 ? 0 : Math.max(0, Math.min(n - 1, Math.round((p.clientX - b.left - L) / (b.width - L) * (n - 1))));
+    cursor.setAttribute("x1", X(i)); cursor.setAttribute("x2", X(i)); cursor.setAttribute("opacity", .45);
+    const d = daten[i];
+    zeigeTip(p, `<b>${bLabel(d[0], o.zeit)}</b><br>Ø ${fmt(d[2], 1)} ${o.einheit}<br><span class="hi">▲ ${fmt(d[3], 1)} ${o.einheit}</span> · <span class="lo">▼ ${fmt(d[1], 1)} ${o.einheit}</span>`);
+  };
+  const weg = () => { cursor.setAttribute("opacity", 0); versteckeTip(); };
+  fang.addEventListener("mousemove", bewegen); fang.addEventListener("touchstart", bewegen, {passive: true});
+  fang.addEventListener("touchmove", bewegen, {passive: true});
+  fang.addEventListener("mouseleave", weg); fang.addEventListener("touchend", weg);
+}
+function zeigeBalkon() {
+  const b = BK;
+  if (!b || b.leer) { $("bStand").textContent = "Noch keine Messwerte – der erste Wert kommt in wenigen Minuten."; return; }
+  const a = b.aktuell;
+  $("bTemp").innerHTML = (a.temp == null ? "–" : fmt(a.temp, 1)) + "<small>°C</small>";
+  $("bLive").innerHTML = `<span>Luftfeuchte <b>${a.feuchte == null ? "–" : fmt(a.feuchte, 0) + " %"}</b></span><span>Batterie <b>${a.batterie == null ? "–" : fmt(a.batterie, 0) + " %"}</b></span>`;
+  $("bStand").textContent = "Letzter Wert: " + new Date(b.stand * 1000).toLocaleString("de-DE", {weekday: "short", hour: "2-digit", minute: "2-digit"}) + " Uhr · Messungen seit " + new Date(b.erste * 1000).toLocaleDateString("de-DE");
+  const zt = ts => new Date(ts * 1000).toLocaleString("de-DE", {day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit"});
+  const kz = (t, e) => e ? `<div class="kachel"><div class="t">${t}</div><div class="w"><span class="hi">▲ ${gradF(e.max)}</span></div><div class="w"><span class="lo">▼ ${gradF(e.min)}</span></div><div class="k">Ø ${gradF(e.mittel)}<br>▲ ${zt(e.max_zeit)} · ▼ ${zt(e.min_zeit)}</div></div>` : "";
+  const k = b.temp.kennzahlen;
+  $("bKz").innerHTML = kz("24 Stunden", k.h24) + kz("7 Tage", k.d7) + kz("30 Tage", k.d30) + kz("Seit Beginn", k.alle);
+  $("bTitelT").textContent = "Temperatur · " + BK_TITEL[bZeit];
+  $("bTitelF").textContent = "Luftfeuchte · " + BK_TITEL[bZeit];
+  bandChart($("bChartT"), b.temp[bZeit], {farbe: "#34d399", einheit: "°C", zeit: bZeit, mind: 6});
+  bandChart($("bChartF"), b.feuchte[bZeit], {farbe: "#5b9dff", einheit: " %", zeit: bZeit, mind: 20, schritt: 10});
+}
+document.querySelectorAll("#bSeg button").forEach(btn => btn.addEventListener("click", () => {
+  bZeit = btn.dataset.z; document.querySelectorAll("#bSeg button").forEach(x => x.classList.toggle("an", x === btn)); zeigeBalkon();
+}));
+
+
+// ---------- Display (OLED-Vorschau und Einstellungen)
+const O_NAMEN = {strom: "Strom", song: "Musik", balkon: "Balkon", insta: "Instagram", uhr: "Uhr"};
+let oCfg = null, oDaten = null, oIdx = 0, oTimer = null, oLadeTimer = null;
+function oledText(c, t, x, y, px, bold, breite, mitte) {
+  let g = px;
+  c.font = (bold ? "bold " : "") + g + 'px "Courier New",Menlo,monospace';
+  while (breite && g > 7 && c.measureText(t).width > breite) { g--; c.font = (bold ? "bold " : "") + g + 'px "Courier New",Menlo,monospace'; }
+  const w = c.measureText(t).width;
+  c.fillText(t, mitte ? Math.round(x - w / 2) : x, y);
+}
+function zeichneOled(seite, uhr, aus) {
+  const cv = $("oledCanvas"), c = cv.getContext("2d");
+  c.imageSmoothingEnabled = false;
+  c.fillStyle = "#000"; c.fillRect(0, 0, 128, 64);
+  c.fillStyle = "#fff"; c.textBaseline = "alphabetic";
+  if (aus) { c.fillStyle = "#333"; oledText(c, "Display aus (Nacht)", 64, 36, 8, false, 124, true); return; }
+  if (!seite) { oledText(c, "Keine Seiten", 64, 36, 10, false, 124, true); return; }
+  let y0 = 0;
+  if (seite.titel) {
+    oledText(c, seite.titel + (seite.alt ? " !" : ""), 2, 8, 8, true, 80, false);
+    oledText(c, uhr || "", 126 - c.measureText(uhr || "").width, 8, 8, false, 0, false);
+    c.fillRect(0, 10, 128, 1); y0 = 12;
+  } else if (seite.alt) { oledText(c, "!", 121, 8, 8, true, 0, false); }
+  const n = (seite.zeilen || []).length, balken = seite.balken >= 0;
+  const frei = 64 - y0 - (balken ? 5 : 0);
+  const gp = seite.titel ? (n >= 3 ? 14 : 20) : 28;
+  const gh = gp + 2;
+  const zh = 9, platz = frei - n * zh;
+  const gy = y0 + Math.max(gh, Math.min(platz, gh + 6)) - 3;
+  oledText(c, seite.gross || "", seite.titel ? 2 : 64, gy, gp, true, 124, !seite.titel);
+  (seite.zeilen || []).slice(0, 3).forEach((z, i) => oledText(c, z, 2, gy + 10 + i * zh, 8, false, 124, false));
+  if (balken) { c.strokeStyle = "#fff"; c.lineWidth = 1; c.strokeRect(2.5, 59.5, 123, 4); c.fillRect(3, 60, Math.round(121 * seite.balken / 100), 3); }
+}
+function oledWeiter() {
+  const s = (oDaten && oDaten.seiten) || [];
+  if (s.length) oIdx = (oIdx + 1) % s.length;
+  oledZeigen();
+}
+function oledZeigen() {
+  const s = (oDaten && oDaten.seiten) || [];
+  if (oIdx >= s.length) oIdx = 0;
+  zeichneOled(s[oIdx], oDaten && oDaten.uhr, oDaten && oDaten.aus);
+  $("oledName").textContent = s.length ? (O_NAMEN[s[oIdx].id] || s[oIdx].id) + (s[oIdx].alt ? " · Daten veraltet" : "") : "keine Seite an";
+  $("oledNacht").textContent = oDaten && oDaten.aus ? "Nachtmodus aktiv" : "";
+  $("oledPunkte").innerHTML = s.map((_, i) => `<i class="${i === oIdx ? "an" : ""}"></i>`).join("");
+}
+function oledTakt() {
+  clearInterval(oTimer);
+  oTimer = setInterval(() => { if (aktiverTab === "display") oledWeiter(); }, Math.max(3, (oCfg ? oCfg.dauer : 8)) * 1000);
+}
+async function ladeOledDaten() {
+  try {
+    const r = await fetch("api/oled", {cache: "no-store"});
+    oDaten = await r.json();
+    $("oStatus").classList.remove("alt"); $("oStatus").firstElementChild.textContent = "live";
+  } catch (e) { $("oStatus").classList.add("alt"); $("oStatus").firstElementChild.textContent = "keine Verbindung"; }
+  oledZeigen();
+}
+function zeigeOledConfig() {
+  const c = oCfg; if (!c) return;
+  $("oDauer").value = c.dauer; $("oAbfrage").value = c.abfrage; $("oHell").value = c.helligkeit;
+  $("oDauerW").textContent = c.dauer + " s"; $("oAbfrageW").textContent = c.abfrage + " s"; $("oHellW").textContent = Math.round(c.helligkeit / 2.55) + " %";
+  $("oSong").checked = c.song_nur_wenn_spielt; $("oNacht").checked = c.nacht_an;
+  $("oVon").value = c.nacht_von; $("oBis").value = c.nacht_bis;
+  $("oVon").disabled = $("oBis").disabled = !c.nacht_an;
+  $("oSeiten").innerHTML = c.seiten.map((p, i) => `<div class="oSeite ${p.an ? "" : "aus"}">
+    <label class="schalter"><input type="checkbox" data-i="${i}" ${p.an ? "checked" : ""} aria-label="${O_NAMEN[p.id]} anzeigen"><span></span></label>
+    <div class="n">${O_NAMEN[p.id] || p.id}</div>
+    <button class="pf" data-hoch="${i}" ${i === 0 ? "disabled" : ""} aria-label="nach oben">▲</button>
+    <button class="pf" data-runter="${i}" ${i === c.seiten.length - 1 ? "disabled" : ""} aria-label="nach unten">▼</button></div>`).join("");
+}
+async function ladeOledConfig() {
+  try { oCfg = await (await fetch("api/oled-config", {cache: "no-store"})).json(); zeigeOledConfig(); oledTakt(); }
+  catch (e) { $("oHinweis").textContent = "Einstellungen konnten nicht geladen werden."; }
+}
+function ladeDisplay() {
+  if (!oCfg) ladeOledConfig();
+  ladeOledDaten();
+  clearInterval(oLadeTimer);
+  oLadeTimer = setInterval(() => { if (aktiverTab === "display") ladeOledDaten(); }, Math.max(5, (oCfg ? oCfg.abfrage : 10)) * 1000);
+}
+$("oledCanvas").addEventListener("click", oledWeiter);
+$("oSeiten").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || !oCfg) return;
+  const i = +(b.dataset.hoch ?? b.dataset.runter), j = b.dataset.hoch !== undefined ? i - 1 : i + 1;
+  if (j < 0 || j >= oCfg.seiten.length) return;
+  [oCfg.seiten[i], oCfg.seiten[j]] = [oCfg.seiten[j], oCfg.seiten[i]]; zeigeOledConfig();
+});
+$("oSeiten").addEventListener("change", e => {
+  const i = e.target.dataset.i; if (i === undefined || !oCfg) return;
+  oCfg.seiten[+i].an = e.target.checked; zeigeOledConfig();
+});
+[["oDauer", "dauer"], ["oAbfrage", "abfrage"], ["oHell", "helligkeit"]].forEach(([id, k]) =>
+  $(id).addEventListener("input", () => { if (!oCfg) return; oCfg[k] = +$(id).value; zeigeOledConfig(); if (k === "dauer") oledTakt(); }));
+$("oSong").addEventListener("change", () => { if (oCfg) oCfg.song_nur_wenn_spielt = $("oSong").checked; });
+$("oNacht").addEventListener("change", () => { if (oCfg) { oCfg.nacht_an = $("oNacht").checked; zeigeOledConfig(); } });
+$("oVon").addEventListener("change", () => { if (oCfg && $("oVon").value) oCfg.nacht_von = $("oVon").value; });
+$("oBis").addEventListener("change", () => { if (oCfg && $("oBis").value) oCfg.nacht_bis = $("oBis").value; });
+$("oSpeichern").addEventListener("click", async () => {
+  if (!oCfg) return;
+  const b = $("oSpeichern"); b.disabled = true; $("oHinweis").textContent = "Speichere …";
+  try {
+    const r = await fetch("api/oled-config", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(oCfg)});
+    const j = await r.json();
+    if (r.ok && j.ok) { oCfg = j.config; zeigeOledConfig(); oledTakt(); $("oHinweis").textContent = "Gespeichert. Das Display übernimmt es bei der nächsten Abfrage."; ladeOledDaten(); }
+    else $("oHinweis").textContent = "Nicht gespeichert: " + (j.fehler || r.status);
+  } catch (e) { $("oHinweis").textContent = "Nicht gespeichert: keine Verbindung."; }
+  b.disabled = false;
+  setTimeout(() => { if ($("oHinweis").textContent.startsWith("Gespeichert")) $("oHinweis").textContent = ""; }, 5000);
+});
+
+let aktiverTab = null;
+const MEDIEN_URL = "medien/";
+function medienLaden() {
+  const f = $("medienFrame");
+  if (f.src) return;
+  const ok = setTimeout(() => { $("medienFehler").style.display = "grid"; }, 8000);
+  f.addEventListener("load", () => { clearTimeout(ok); $("medienFehler").style.display = "none"; }, {once: true});
+  f.src = MEDIEN_URL;
+}
+function zeigeTab(t) {
+  t = decodeURIComponent(t || "");
+  let geraet = null;
+  if (t.startsWith("geraet/")) { geraet = t.slice(7); t = "geraet"; }
+  if (t !== "medien" && t !== "strom" && t !== "geraet" && t !== "balkon" && t !== "display") t = "strom";
+  aktiverTab = t;
+  const seite = {medien: "seiteMedien", strom: "seiteStrom", geraet: "seiteGeraet", balkon: "seiteBalkon", display: "seiteDisplay"}[t];
+  document.querySelectorAll(".seite").forEach(s => s.classList.toggle("aktiv", s.id === seite));
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("an", b.dataset.tab === (t === "geraet" ? "strom" : t)));
+  document.title = t === "display" ? "Display" : t === "balkon" ? "Balkon" : t === "medien" ? "Medien" : t === "geraet" ? geraet : "Strom";
+  if (t !== "geraet") { try { localStorage.setItem("tab", t); } catch (e) {} }
+  versteckeTip();
+  if (t === "medien") medienLaden();
+  else if (t === "balkon") ladeBalkon();
+  else if (t === "display") ladeDisplay();
+  else if (t === "geraet") {
+    if (gName !== geraet) { G = null; $("gName").textContent = geraet; $("gKz").innerHTML = ""; ["gHeute","gWoche","gTage","gProfil"].forEach(id => $(id).innerHTML = ""); }
+    gName = geraet; scrollTo(0, 0); ladeJetzt(); ladeGeraet();
+  } else { ladeJetzt(); if (Z) zeichneAlles(); }
+}
+document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => { location.hash = b.dataset.tab; }));
+addEventListener("hashchange", () => zeigeTab(location.hash.slice(1)));
+let startTab = location.hash.slice(1);
+if (!startTab) { try { startTab = localStorage.getItem("tab"); } catch (e) {} }
+zeigeTab(startTab || "medien");
+ladeZusammenfassung().then(ladeJetzt);
+setInterval(() => { if (stromSichtbar()) ladeJetzt(); }, 5000);
+setInterval(() => { if (aktiverTab === "balkon") ladeBalkon(); }, 60000);
+setInterval(() => { if (stromSichtbar()) { ladeZusammenfassung(); if (aktiverTab === "geraet") ladeGeraet(); } }, 60000);
+</script>
+</body>
+</html>
