@@ -2,6 +2,10 @@
 
 Logs the power consumption of Tuya smart plugs (read through Home Assistant) once a minute on a Raspberry Pi, serves a small web dashboard, and builds Excel workbooks (consumption, costs, charts) on a Mac. A balcony thermometer (temperature, humidity, battery) is logged the same way. Deutsche Kurzfassung: see [below](#deutsch).
 
+![strom-logger setup: Tuya smart plugs and a balcony thermometer feed Home Assistant, a Raspberry Pi logs them every 60 s and serves a web dashboard, a Mac builds Excel workbooks](docs/setup.svg)
+
+_Illustration of the complete setup._
+
 ## Architecture
 
 ```
